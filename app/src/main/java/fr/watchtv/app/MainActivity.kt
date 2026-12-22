@@ -1,5 +1,4 @@
 
-
 package fr.watchtv.app
 
 import android.app.Activity
@@ -18,7 +17,6 @@ class MainActivity : Activity() {
 
     private var videoView: View? = null
     private var videoCallback: WebChromeClient.CustomViewCallback? = null
-
     private var cursorX = 300f
     private var cursorY = 300f
 
@@ -37,8 +35,41 @@ class MainActivity : Activity() {
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
         webView.settings.mediaPlaybackRequiresUserGesture = false
+        webView.settings.javaScriptCanOpenWindowsAutomatically = false
+        webView.settings.setSupportMultipleWindows(false)
+
+        webView.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(
+                view: WebView,
+                request: WebResourceRequest
+            ): Boolean {
+                view.loadUrl(request.url.toString())
+                return true
+            }
+
+            override fun shouldOverrideUrlLoading(
+                view: WebView,
+                url: String
+            ): Boolean {
+                view.loadUrl(url)
+                return true
+            }
+        }
 
         webView.webChromeClient = object : WebChromeClient() {
+
+            override fun onCreateWindow(
+                view: WebView,
+                isDialog: Boolean,
+                isUserGesture: Boolean,
+                resultMsg: android.os.Message
+            ): Boolean {
+                val transport = resultMsg.obj as WebView.WebViewTransport
+                transport.webView = webView
+                resultMsg.sendToTarget()
+                return true
+            }
+
             override fun onShowCustomView(
                 view: View,
                 callback: CustomViewCallback
@@ -66,9 +97,7 @@ class MainActivity : Activity() {
         cursor.text = "●"
         cursor.textSize = 25f
         cursor.setTextColor(Color.RED)
-
         root.addView(cursor)
-        cursor.bringToFront()
 
         root.post {
             cursorX = root.width / 2f
@@ -91,7 +120,6 @@ class MainActivity : Activity() {
 
     private fun clickAtCursor() {
         val target = videoView ?: webView
-
         val rootPosition = IntArray(2)
         val targetPosition = IntArray(2)
 
@@ -104,20 +132,17 @@ class MainActivity : Activity() {
         val down = MotionEvent.obtain(
             System.currentTimeMillis(),
             System.currentTimeMillis(),
-            MotionEvent.ACTION_DOWN,
-            x, y, 0
+            MotionEvent.ACTION_DOWN, x, y, 0
         )
 
         val up = MotionEvent.obtain(
             System.currentTimeMillis(),
             System.currentTimeMillis() + 100,
-            MotionEvent.ACTION_UP,
-            x, y, 0
+            MotionEvent.ACTION_UP, x, y, 0
         )
 
         target.dispatchTouchEvent(down)
         target.dispatchTouchEvent(up)
-
         down.recycle()
         up.recycle()
     }
@@ -130,39 +155,30 @@ class MainActivity : Activity() {
                     moveCursor()
                     return true
                 }
-
                 KeyEvent.KEYCODE_DPAD_RIGHT -> {
                     cursorX = (cursorX + 25).coerceAtMost(root.width - 30f)
                     moveCursor()
                     return true
                 }
-
                 KeyEvent.KEYCODE_DPAD_UP -> {
                     if (event.repeatCount == 0) {
                         cursorY = (cursorY - 25).coerceAtLeast(0f)
                         moveCursor()
-                    } else {
-                        scrollPage(-1)
-                    }
+                    } else scrollPage(-1)
                     return true
                 }
-
                 KeyEvent.KEYCODE_DPAD_DOWN -> {
                     if (event.repeatCount == 0) {
                         cursorY = (cursorY + 25).coerceAtMost(root.height - 30f)
                         moveCursor()
-                    } else {
-                        scrollPage(1)
-                    }
+                    } else scrollPage(1)
                     return true
                 }
-
                 KeyEvent.KEYCODE_DPAD_CENTER,
                 KeyEvent.KEYCODE_ENTER -> {
                     clickAtCursor()
                     return true
                 }
-
                 KeyEvent.KEYCODE_BACK -> {
                     if (videoView != null) {
                         closeVideo()

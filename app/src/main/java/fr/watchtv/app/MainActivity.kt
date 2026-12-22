@@ -39,22 +39,23 @@ class MainActivity : Activity() {
         webView.settings.setSupportMultipleWindows(false)
 
         webView.webViewClient = object : WebViewClient() {
-            override fun shouldOverrideUrlLoading(
-                view: WebView,
-                request: WebResourceRequest
-            ): Boolean {
-                view.loadUrl(request.url.toString())
-                return true
-            }
 
-            override fun shouldOverrideUrlLoading(
-                view: WebView,
-                url: String
-            ): Boolean {
-                view.loadUrl(url)
-                return true
-            }
-        }
+    override fun shouldOverrideUrlLoading(
+        view: WebView,
+        request: WebResourceRequest
+    ): Boolean {
+        val scheme = request.url.scheme ?: ""
+        return scheme != "http" && scheme != "https"
+    }
+
+    override fun shouldOverrideUrlLoading(
+        view: WebView,
+        url: String
+    ): Boolean {
+        val scheme = android.net.Uri.parse(url).scheme ?: ""
+        return scheme != "http" && scheme != "https"
+    }
+}
 
         webView.webChromeClient = object : WebChromeClient() {
 
